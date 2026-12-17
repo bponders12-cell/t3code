@@ -36,7 +36,7 @@ async function createMainWindow() {
     serverHandle = await bootEmbeddedServer();
   }
 
-  const iconPath = path.join(app.getAppPath(), "public", "favicon.ico");
+  const iconPath = path.join(app.getAppPath(), "electron", "icon.png");
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,

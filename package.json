@@ -1,5 +1,7 @@
 {
   "name": "t3-code-web",
+  "description": "Agentic coding workspace with local model support and PC/GPU tuning.",
+  "author": "T3 Code",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,7 +10,7 @@
     "dev": "tsx server.ts",
     "build": "vite build",
     "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/server.mjs",
-    "build:windows": "npm run build && npm run build:server && electron-builder --config electron/electron-builder.json --win",
+    "build:windows": "npm run build && npm run build:server && electron-builder --config electron/electron-builder.json --win --publish never",
     "start": "tsx server.ts",
     "lint": "tsc --noEmit"
   },

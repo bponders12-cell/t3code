@@ -9,11 +9,12 @@
     "dist/**/*",
     "dist-server/**/*",
     "electron/main.cjs",
-    "public/favicon.ico",
+    "electron/icon.ico",
+    "electron/icon.png",
     "package.json"
   ],
   "win": {
-    "icon": "public/favicon.ico",
+    "icon": "electron/icon.ico",
     "target": [
       {
         "target": "nsis",
