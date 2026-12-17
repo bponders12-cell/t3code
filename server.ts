@@ -141,7 +141,7 @@ function isValidRuntime(value: unknown): value is LocalRuntimeKind {
   return value === "ollama" || value === "lmstudio" || value === "llamacpp" || value === "openai-compatible";
 }
 
-async function createApp() {
+function createApp() {
   const app = express();
   app.use(express.json({ limit: "2mb" }));
 
@@ -351,7 +351,24 @@ async function createApp() {
     }
   });
 
-  if (!IS_PROD) {
+  return app;
+}
+
+export interface StartServerOptions {
+  port?: number;
+  host?: string;
+  distDir?: string;
+  production?: boolean;
+}
+
+export async function startServer(options: StartServerOptions = {}) {
+  const app = createApp();
+  const useProd = options.production ?? IS_PROD;
+  const listenPort = options.port ?? PORT;
+  const listenHost = options.host ?? "0.0.0.0";
+  const staticDistDir = options.distDir ?? path.resolve(__dirname, "dist");
+
+  if (!useProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },
@@ -359,19 +376,35 @@ async function createApp() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, "dist");
-    app.use(express.static(distDir));
+    app.use(express.static(staticDistDir));
     app.get("*", (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, "index.html"));
+      res.sendFile(path.join(staticDistDir, "index.html"));
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`T3 Code server listening on http://0.0.0.0:${PORT}`);
-  });
+  return new Promise<{ server: import("node:http").Server; port: number; close: () => Promise<void> }>(
+    (resolve, reject) => {
+      const server = app.listen(listenPort, listenHost, () => {
+        const addr = server.address();
+        const actualPort = typeof addr === "object" && addr ? addr.port : listenPort;
+        console.log(`T3 Code server listening on http://${listenHost}:${actualPort}`);
+        resolve({
+          server,
+          port: actualPort,
+          close: () =>
+            new Promise<void>((resClose, rejClose) => {
+              server.close((err) => (err ? rejClose(err) : resClose()));
+            }),
+        });
+      });
+      server.on("error", reject);
+    },
+  );
 }
 
-createApp().catch((err) => {
-  console.error("Failed to start T3 Code server:", err);
-  process.exit(1);
-});
+if (process.env.T3_ELECTRON_EMBEDDED !== "1") {
+  startServer().catch((err) => {
+    console.error("Failed to start T3 Code server:", err);
+    process.exit(1);
+  });
+}
